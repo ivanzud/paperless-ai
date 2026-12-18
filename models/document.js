@@ -485,6 +485,13 @@ module.exports = {
     }
   },
 
+  // Whether any user exists. Unlike getUsers it lets a database error
+  // through, so a caller that grants access when there are no users can
+  // refuse access instead of treating the error as "no users".
+  async hasUsers() {
+    return db.prepare('SELECT 1 FROM users LIMIT 1').get() !== undefined;
+  },
+
   async getProcessingTimeStats() {
     try {
       return db.prepare(`

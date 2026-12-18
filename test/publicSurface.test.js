@@ -198,3 +198,37 @@ test('caching a thumbnail never fails the caller', async (t) => {
     getThumbnailCachePath(31)
   );
 });
+
+test('/setup asks for a login when the user table cannot be read', async (t) => {
+  quiet(t);
+  const documentModel = require('../models/document.js');
+  const previous = documentModel.hasUsers;
+  documentModel.hasUsers = async () => { throw new Error('database is locked'); };
+  t.after(() => { documentModel.hasUsers = previous; });
+
+  const anonymous = await request(server, '/setup');
+  assert.equal(anonymous.status, 302);
+  assert.equal(anonymous.headers.location, '/login');
+});
+
+test('/setup is open without a login only while no user exists', async (t) => {
+  quiet(t);
+  const documentModel = require('../models/document.js');
+  const previous = documentModel.hasUsers;
+  const previousConfigured = setupService.configured;
+  setupService.configured = true;
+  t.after(() => {
+    documentModel.hasUsers = previous;
+    setupService.configured = previousConfigured;
+  });
+
+  documentModel.hasUsers = async () => true;
+  const withUsers = await request(server, '/setup');
+  assert.equal(withUsers.status, 302);
+  assert.equal(withUsers.headers.location, '/login');
+
+  // A fresh install gets past the login check (no route here, so 404).
+  documentModel.hasUsers = async () => false;
+  const fresh = await request(server, '/setup/no-such-page');
+  assert.equal(fresh.status, 404);
+});

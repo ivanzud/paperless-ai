@@ -1,4 +1,4 @@
-FROM astral/uv:python3.12-trixie-slim AS python-builder
+FROM astral/uv:python3.12-trixie-slim@sha256:fd279291e8bc9a27f105c097ecb4827625ef874b142a214bad13304dbeaaab91 AS python-builder
 
 WORKDIR /app
 
@@ -17,7 +17,7 @@ RUN if [ -n "$TORCH_EXTRA" ]; then \
   find /app/venv -type d -name 'tests' -exec rm -rf {} + && \
   find /app/venv -type d -name 'test' -exec rm -rf {} +
 
-FROM node:22.23.4-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6 AS node-builder
+FROM node:22.24.0-trixie-slim@sha256:8aab0e10f343ab58893adc2250a47ec2bd1d3bf0d255e2d971a3045abbaea4e1 AS node-builder
 
 WORKDIR /app
 
@@ -31,7 +31,7 @@ COPY package*.json ./
 # Install node dependencies with clean install
 RUN npm ci --omit=dev && npm cache clean --force
 
-FROM node:22.23.4-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6
+FROM node:22.24.0-trixie-slim@sha256:8aab0e10f343ab58893adc2250a47ec2bd1d3bf0d255e2d971a3045abbaea4e1
 
 WORKDIR /app
 

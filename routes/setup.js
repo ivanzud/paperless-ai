@@ -208,14 +208,14 @@ router.use(async (req, res, next) => {
   // Allow unauthenticated access to /setup only during initial setup (no users exist)
   if (req.path.startsWith('/setup')) {
     try {
-      const users = await documentModel.getUsers();
-      const hasUsers = Array.isArray(users) && users.length > 0;
-      if (!hasUsers) {
+      if (!(await documentModel.hasUsers())) {
         // First-time setup — no users yet, allow access without auth
         return next();
       }
       // Users exist — require authentication to access /setup
     } catch (error) {
+      // The user table could not be read: require a login rather than
+      // treating the error as a fresh install.
       console.error('Error checking users for setup access:', error);
     }
     // Fall through to normal auth check below
@@ -244,8 +244,7 @@ router.use(async (req, res, next) => {
     const isConfigured = await setupService.isConfigured();
 
     if (!isConfigured) {
-      const users = await documentModel.getUsers();
-      const hasUsers = Array.isArray(users) && users.length > 0;
+      const hasUsers = await documentModel.hasUsers();
 
       if (hasUsers && !req.path.startsWith('/settings') && !req.path.startsWith('/setup')) {
         // Users exist but config broken — redirect to login (not setup)
